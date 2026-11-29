@@ -1,6 +1,6 @@
 import "./RestaurantOrders.scss";
 import { useState, useEffect } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import BackButton from "./BackButton";
 import {
   getOrders,
@@ -54,7 +54,6 @@ function OrderDetails({ order }) {
 }
 
 function RestaurantOrders() {
-  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const [user, setUser] = useState(null);
@@ -64,21 +63,8 @@ function RestaurantOrders() {
 
   useEffect(() => {
     const stored = localStorage.getItem("gozbaUser");
-
-    if (!stored) {
-      navigate("/login");
-      return;
-    }
-
-    const parsedUser = JSON.parse(stored);
-
-    if (parsedUser.role !== "RestaurantOperator") {
-      navigate("/login");
-      return;
-    }
-
-    setUser(parsedUser);
-  }, [navigate]);
+    setUser(JSON.parse(stored));
+  }, []);
 
   useEffect(() => {
     if (user) {

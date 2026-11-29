@@ -14,21 +14,8 @@ function RestaurantOperatorHomePage() {
 
   useEffect(() => {
     const stored = localStorage.getItem("gozbaUser");
-
-    if (!stored) {
-      navigate("/login");
-      return;
-    }
-
-    const parsedUser = JSON.parse(stored);
-
-    if (parsedUser.role !== "RestaurantOperator") {
-      navigate("/login");
-      return;
-    }
-
-    setUser(parsedUser);
-  }, [navigate]);
+    setUser(JSON.parse(stored));
+  }, []);
 
   useEffect(() => {
     if (!user) {
