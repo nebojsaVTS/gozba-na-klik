@@ -1,100 +1,36 @@
-const mockOrders = [
-    {
-        id: 25,
-        status: "Pending",
-        items: [
-            {
-                id: 1,
-                name: "Cheeseburger",
-                quantity: 2,
-                price: 650,
-                toppings: ["Luk", "Paradajz", "Ketchup", "Majonez"],
-                variant: "",
-                note: "Bez krastavca",
-            },
-            {
-                id: 2,
-                name: "Pljeskavica",
-                quantity: 1,
-                price: 550,
-                toppings: ["Luk", "Urnebes", "Kupus"],
-                variant: "",
-                note: "",
-            },
-            {
-                id: 3,
-                name: "Coca-Cola 0.33l",
-                quantity: 2,
-                price: 150,
-                toppings: [],
-                variant: "",
-                note: "",
-            },
-        ],
-        generalNote: "",
-        total: 2150,
+import { API_BASE_URL } from "../api";
+
+export const getOrders = async (operatorUserId) => {
+  const response = await fetch(
+    `${API_BASE_URL}/Orders/operator/${operatorUserId}`,
+  );
+
+  if (!response.ok) {
+    throw new Error("Greška pri učitavanju porudžbina.");
+  }
+
+  return response.json();
+};
+
+const updateStatus = async (orderId, operatorUserId, status) => {
+  const response = await fetch(`${API_BASE_URL}/Orders/${orderId}/status`, {
+    method: "PUT",
+    headers: {
+      "Content-Type": "application/json",
     },
-    {
-        id: 24,
-        status: "InPreparation",
-        items: [
-            {
-                id: 1,
-                name: "Pizza Margarita",
-                quantity: 1,
-                price: 900,
-                toppings: ["Dodatni sir"],
-                variant: "Velika",
-                note: "",
-            },
-        ],
-        generalNote: "Pozvati kada stignete.",
-        total: 900,
-    },
-    {
-        id: 23,
-        status: "Ready",
-        items: [
-            {
-                id: 1,
-                name: "Burek sa mesom",
-                quantity: 2,
-                price: 300,
-                toppings: [],
-                variant: "",
-                note: "",
-            },
-        ],
-        generalNote: "",
-        total: 600,
-    },
-];
+    body: JSON.stringify({ operatorUserId, status }),
+  });
 
-// Privremeno vracamo mock podatke dok ne postoji pravi Order backend (dolazi u PR5)
-export const getOrders = async () => {
-    return [...mockOrders];
+  if (!response.ok) {
+    throw new Error("Greška pri promeni statusa porudžbine.");
+  }
 };
 
-export const acceptOrder = async (orderId) => {
-    const order = mockOrders.find((o) => o.id === orderId);
-    if (order) {
-        order.status = "Accepted";
-    }
-    return [...mockOrders];
-};
+export const acceptOrder = (orderId, operatorUserId) =>
+  updateStatus(orderId, operatorUserId, "Accepted");
 
-export const rejectOrder = async (orderId) => {
-    const order = mockOrders.find((o) => o.id === orderId);
-    if (order) {
-        order.status = "Rejected";
-    }
-    return [...mockOrders];
-};
+export const rejectOrder = (orderId, operatorUserId) =>
+  updateStatus(orderId, operatorUserId, "Rejected");
 
-export const updateOrderStatus = async (orderId, newStatus) => {
-    const order = mockOrders.find((o) => o.id === orderId);
-    if (order) {
-        order.status = newStatus;
-    }
-    return [...mockOrders];
-};
+export const updateOrderStatus = (orderId, operatorUserId, newStatus) =>
+  updateStatus(orderId, operatorUserId, newStatus);

@@ -15,6 +15,13 @@ public class OrdersController : ControllerBase
     private readonly AppDbContext _context;
     private readonly RestaurantAvailabilityService _availabilityService;
 
+    private static readonly Dictionary<string, string[]> AllowedStatusTransitions = new()
+    {
+        [OrderStatus.Pending] = new[] { OrderStatus.Accepted, OrderStatus.Rejected },
+        [OrderStatus.Accepted] = new[] { OrderStatus.InPreparation },
+        [OrderStatus.InPreparation] = new[] { OrderStatus.Ready }
+    };
+
     public OrdersController(
         AppDbContext context,
         RestaurantAvailabilityService availabilityService)
@@ -284,5 +291,132 @@ public class OrdersController : ControllerBase
         });
 
         return Ok(orders);
+    }
+
+    [HttpGet("operator/{operatorUserId}")]
+    public async Task<IActionResult> GetOrdersForOperator(int operatorUserId)
+    {
+        if (operatorUserId <= 0)
+        {
+            return BadRequest("Operater nije validan.");
+        }
+
+        var assignment = await _context.RestaurantOperatorAssignments
+            .FirstOrDefaultAsync(a => a.UserId == operatorUserId);
+
+        if (assignment == null)
+        {
+            return StatusCode(403, "Operater nije dodeljen nijednom restoranu.");
+        }
+
+        var ordersFromDatabase = await _context.Orders
+            .Where(o => o.RestaurantId == assignment.RestaurantId)
+            .OrderByDescending(o => o.CreatedAt)
+            .Select(o => new
+            {
+                o.Id,
+                o.FulfillmentType,
+                o.DeliveryStreet,
+                o.DeliveryCity,
+                o.DeliveryPhoneNumber,
+                o.EstimatedReadyAt,
+                o.Status,
+                o.TotalPrice,
+                o.CreatedAt,
+                Items = o.Items.Select(i => new
+                {
+                    i.Id,
+                    i.ItemName,
+                    i.UnitPrice,
+                    i.Quantity,
+                    i.SelectedSides,
+                    i.Note
+                }).ToList()
+            })
+            .ToListAsync();
+
+        var orders = ordersFromDatabase.Select(o => new
+        {
+            o.Id,
+            o.FulfillmentType,
+            o.DeliveryStreet,
+            o.DeliveryCity,
+            o.DeliveryPhoneNumber,
+            o.EstimatedReadyAt,
+            o.Status,
+            o.TotalPrice,
+            o.CreatedAt,
+            Items = o.Items.Select(i => new
+            {
+                i.Id,
+                i.ItemName,
+                i.UnitPrice,
+                i.Quantity,
+                SelectedSides =
+                    JsonSerializer.Deserialize<List<string>>(i.SelectedSides) ??
+                    new List<string>(),
+                i.Note
+            })
+        });
+
+        return Ok(orders);
+    }
+
+    [HttpPut("{orderId}/status")]
+    public async Task<IActionResult> UpdateOrderStatus(
+        int orderId,
+        UpdateOrderStatusRequest request)
+    {
+        if (request.OperatorUserId <= 0)
+        {
+            return BadRequest("Operater nije validan.");
+        }
+
+        var assignment = await _context.RestaurantOperatorAssignments
+            .FirstOrDefaultAsync(a => a.UserId == request.OperatorUserId);
+
+        if (assignment == null)
+        {
+            return StatusCode(403, "Operater nije dodeljen nijednom restoranu.");
+        }
+
+        var order = await _context.Orders
+            .FirstOrDefaultAsync(o => o.Id == orderId);
+
+        if (order == null)
+        {
+            return NotFound("Porudžbina nije pronađena.");
+        }
+
+        if (order.RestaurantId != assignment.RestaurantId)
+        {
+            return StatusCode(403, "Nemate pristup ovoj porudžbini.");
+        }
+
+        if (!OrderStatus.All.Contains(request.Status))
+        {
+            return BadRequest("Nepoznat status porudžbine.");
+        }
+
+        if (
+            !AllowedStatusTransitions.TryGetValue(order.Status, out var allowedNextStatuses) ||
+            !allowedNextStatuses.Contains(request.Status)
+        )
+        {
+            return BadRequest(
+                $"Prelaz iz statusa {order.Status} u {request.Status} nije dozvoljen."
+            );
+        }
+
+        order.Status = request.Status;
+
+        await _context.SaveChangesAsync();
+
+        return Ok(new
+        {
+            order.Id,
+            order.Status,
+            order.EstimatedReadyAt
+        });
     }
 }
