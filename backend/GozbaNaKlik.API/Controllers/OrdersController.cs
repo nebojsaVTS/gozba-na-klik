@@ -17,9 +17,8 @@ public class OrdersController : ControllerBase
 
     private static readonly Dictionary<string, string[]> AllowedStatusTransitions = new()
     {
-        [OrderStatus.Pending] = new[] { OrderStatus.Accepted, OrderStatus.Rejected },
-        [OrderStatus.Accepted] = new[] { OrderStatus.InPreparation },
-        [OrderStatus.InPreparation] = new[] { OrderStatus.Ready }
+        [OrderStatus.Pending] = new[] { OrderStatus.InPreparation, OrderStatus.Rejected },
+        [OrderStatus.InPreparation] = new[] { OrderStatus.Completed }
     };
 
     public OrdersController(
