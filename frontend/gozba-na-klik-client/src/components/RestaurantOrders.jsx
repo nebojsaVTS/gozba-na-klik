@@ -11,11 +11,9 @@ import {
 
 const statusLabels = {
   Pending: "Na čekanju",
-  Accepted: "Prihvaćena",
-  Rejected: "Odbijena",
   InPreparation: "U pripremi",
-  Ready: "Spremna",
   Completed: "Završena",
+  Rejected: "Odbijena",
 };
 
 function OrderDetails({ order }) {
@@ -59,7 +57,9 @@ function RestaurantOrders() {
   const [orders, setOrders] = useState([]);
   const [loadError, setLoadError] = useState("");
 
-  const view = searchParams.get("view") === "active" ? "active" : "new";
+  const VALID_VIEWS = ["new", "active", "history"];
+  const requestedView = searchParams.get("view");
+  const view = VALID_VIEWS.includes(requestedView) ? requestedView : "new";
 
   useEffect(() => {
     const stored = localStorage.getItem("gozbaUser");
@@ -114,8 +114,12 @@ function RestaurantOrders() {
 
   const newOrders = orders.filter((order) => order.status === "Pending");
 
-  const activeOrders = orders.filter((order) =>
-    ["Accepted", "InPreparation", "Ready"].includes(order.status),
+  const activeOrders = orders.filter(
+    (order) => order.status === "InPreparation",
+  );
+
+  const historyOrders = orders.filter((order) =>
+    ["Completed", "Rejected"].includes(order.status),
   );
 
   return (
@@ -148,6 +152,18 @@ function RestaurantOrders() {
             onClick={() => setSearchParams({ view: "active" })}
           >
             Aktivne porudžbine
+          </button>
+
+          <button
+            type="button"
+            className={
+              view === "history"
+                ? "orders-tab orders-tab-active"
+                : "orders-tab"
+            }
+            onClick={() => setSearchParams({ view: "history" })}
+          >
+            Istorija
           </button>
         </div>
 
@@ -205,27 +221,33 @@ function RestaurantOrders() {
 
                 <OrderDetails order={order} />
 
-                {order.status === "Accepted" && (
-                  <button
-                    type="button"
-                    className="order-status-button"
-                    onClick={() =>
-                      handleStatusChange(order.id, "InPreparation")
-                    }
-                  >
-                    U pripremu
-                  </button>
-                )}
+                <button
+                  type="button"
+                  className="order-status-button"
+                  onClick={() => handleStatusChange(order.id, "Completed")}
+                >
+                  Završi
+                </button>
+              </div>
+            ))}
+          </section>
+        )}
 
-                {order.status === "InPreparation" && (
-                  <button
-                    type="button"
-                    className="order-status-button"
-                    onClick={() => handleStatusChange(order.id, "Ready")}
-                  >
-                    Spremno
-                  </button>
-                )}
+        {view === "history" && (
+          <section>
+            <h2>Istorija</h2>
+
+            {historyOrders.length === 0 && (
+              <p className="orders-empty">Istorija je trenutno prazna.</p>
+            )}
+
+            {historyOrders.map((order) => (
+              <div className="order-card" key={order.id}>
+                <h3>
+                  Porudžbina #{order.id} — {statusLabels[order.status]}
+                </h3>
+
+                <OrderDetails order={order} />
               </div>
             ))}
           </section>

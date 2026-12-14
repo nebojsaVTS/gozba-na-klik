@@ -27,10 +27,13 @@ const updateStatus = async (orderId, operatorUserId, status) => {
 };
 
 export const acceptOrder = (orderId, operatorUserId) =>
-  updateStatus(orderId, operatorUserId, "Accepted");
+  updateStatus(orderId, operatorUserId, "InPreparation");
 
 export const rejectOrder = (orderId, operatorUserId) =>
   updateStatus(orderId, operatorUserId, "Rejected");
+
+export const completeOrder = (orderId, operatorUserId) =>
+  updateStatus(orderId, operatorUserId, "Completed");
 
 export const updateOrderStatus = (orderId, operatorUserId, newStatus) =>
   updateStatus(orderId, operatorUserId, newStatus);
