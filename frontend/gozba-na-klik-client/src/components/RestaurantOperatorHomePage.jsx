@@ -49,13 +49,15 @@ function RestaurantOperatorHomePage() {
       return;
     }
 
-    getOrders().then((orders) => {
-      const pendingCount = orders.filter(
-        (order) => order.status === "Pending",
-      ).length;
+    getOrders(user.id)
+      .then((orders) => {
+        const pendingCount = orders.filter(
+          (order) => order.status === "Pending",
+        ).length;
 
-      setNewOrdersCount(pendingCount);
-    });
+        setNewOrdersCount(pendingCount);
+      })
+      .catch(() => {});
   }, [user]);
 
   const handleLogout = () => {
